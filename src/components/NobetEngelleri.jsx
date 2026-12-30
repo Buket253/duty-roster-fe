@@ -22,17 +22,18 @@ const TURLER = {
 export default function NobetEngelleri({ veri, unitId, onGuncellendi }) {
   const { year, month } = veri;
   const engeller = veri.dutyBlocks ?? [];
-  // "Nöbet yazılamaz" yalnızca nöbet alabilenler için anlamlı; "hiç çalışmaz"
-  // herkese uygulanabilir.
-  const kisiler = (veri.employees ?? []).filter(
-    (e) => tur === 'tum-gun' || (e.canTakeDuty !== false && e.staffType !== 'sadece-gunduz')
-  );
 
   const [kisi, setKisi] = useState('');
   const [tur, setTur] = useState('nobet');
   const [not, setNot] = useState(TURLER.nobet.varsayilanNot);
   const [mesgul, setMesgul] = useState('');
   const [hata, setHata] = useState('');
+
+  // "Nöbet yazılamaz" yalnızca nöbet alabilenler için anlamlı; "hiç çalışmaz"
+  // herkese uygulanabilir.
+  const kisiler = (veri.employees ?? []).filter(
+    (e) => tur === 'tum-gun' || (e.canTakeDuty !== false && e.staffType !== 'sadece-gunduz')
+  );
 
   const gunSayisi = ayGunSayisi(year, month);
   const bosluk = haftaninGunu(year, month, 1);
