@@ -187,6 +187,7 @@ export default function NobetListesi() {
   const uyari = veri?.warnings;
   // Liste var ve içinde en az bir atama varsa eylem "boşaltma"ya döner.
   const dolulukVar = Boolean(veri?.assignments?.some((a) => a.employee));
+  const bosYer = veri?.assignments?.filter((a) => !a.employee).length ?? 0;
 
   return (
     <div className="app">
@@ -411,6 +412,21 @@ export default function NobetListesi() {
             </div>
           )}
 
+          {/* Elle girilmiş atama varken boş yer kaldıysa kalanı otomatik doldurma
+              yolu hatırlatılır: "ilk günleri elle gir, kalanı otomatik" akışı. */}
+          {!yukleniyor && veri?.handSetCount > 0 && bosYer > 0 && (
+            <div className="alert alert-ok" style={{ marginBottom: 16, display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+              <span style={{ flex: 1, minWidth: 240 }}>
+                Elle girdiğiniz <strong>{veri.handSetCount} atama</strong> var, <strong>{bosYer} yer</strong> boş.
+                Kalanını otomatik doldurmak için <strong>Otomatik Taslak Oluştur</strong> → <strong>Koru,
+                kalanını oluştur</strong>.
+              </span>
+              <button type="button" className="btn btn-sm btn-primary" onClick={uret} disabled={mesgul === 'uret'}>
+                {mesgul === 'uret' ? 'Oluşturuluyor…' : 'Kalanını otomatik doldur'}
+              </button>
+            </div>
+          )}
+
           {yukleniyor && (
             <div className="card card-pad">
               <Yukleniyor metin={`${donemBaslik(yil, ay)} listesi yükleniyor…`} />
@@ -423,18 +439,38 @@ export default function NobetListesi() {
           {/* Takvim tam genişlikte; ekip ve puantaj altında yatay olarak akıyor. */}
           {!yukleniyor && veri && (
             veri.assignments.length === 0 ? (
-              <div className="card card-pad">
-                <h3>{donemBaslik(yil, ay)} için liste yok</h3>
-                <p className="muted" style={{ maxWidth: 620 }}>
-                  <strong>Otomatik Taslak Oluştur</strong> — kural setine göre ayın
-                  tamamını üretir.
-                </p>
-                <p className="muted" style={{ maxWidth: 620 }}>
-                  <strong>Boş Liste (elle doldur)</strong> — kadro kadar boş slot açar,
-                  günlere tıklayıp kendiniz doldurursunuz. Otomasyona geçtiğiniz aydan
-                  bir önceki ayı bu şekilde girin: ay geçişi kuralları (dinlenme, gün
-                  aşırı nöbet, bekleme süresi) bir sonraki ayı üretirken önceki ayın son
-                  haftasına bakar.
+              <div className="card card-pad bos-liste">
+                <h3>{donemBaslik(yil, ay)} için henüz liste yok</h3>
+
+                <div className="bos-liste-yol">
+                  <strong>Ayın tamamını otomatik oluştur</strong>
+                  <p className="muted">Kural setine göre bütün ay üretilir.</p>
+                  <button type="button" className="btn btn-primary" onClick={uret} disabled={mesgul === 'uret'}>
+                    {mesgul === 'uret' && <DugmeDonen />}
+                    {mesgul === 'uret' ? 'Oluşturuluyor…' : 'Otomatik Taslak Oluştur'}
+                  </button>
+                </div>
+
+                <div className="bos-liste-yol">
+                  <strong>Bazı günleri elle girip kalanını otomatik oluştur</strong>
+                  <ol className="muted">
+                    <li>Aşağıdaki düğmeyle boş listeyi açın; takvim görünür.</li>
+                    <li>Belli olan günlere tıklayıp kişileri seçin.</li>
+                    <li>
+                      <strong>Otomatik Taslak Oluştur</strong> → <strong>Koru, kalanını
+                      oluştur</strong>: girdikleriniz aynen kalır, boş yerler kurallara
+                      göre doldurulur.
+                    </li>
+                  </ol>
+                  <button type="button" className="btn" onClick={() => bosListe(false)} disabled={mesgul === 'bos'}>
+                    {mesgul === 'bos' && <DugmeDonen />}
+                    {mesgul === 'bos' ? 'Hazırlanıyor…' : 'Boş Liste Aç'}
+                  </button>
+                </div>
+
+                <p className="muted" style={{ maxWidth: 640, marginBottom: 0 }}>
+                  Otomatik oluşturma önceki ayın son günlerine de bakar (dinlenme, gün
+                  aşırı nöbet, bekleme süresi); önceki ay sistemde eksiksiz olmalı.
                 </p>
               </div>
             ) : (

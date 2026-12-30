@@ -152,12 +152,12 @@ export default function RuleForm({ rule, onChange }) {
       {kaydirici(
         'weekendFairnessWeight',
         'Hafta sonu ağırlığı',
-        'Nöbetler hafta içi / Perşembe / Cuma / hafta sonu olarak ayrı ayrı dengelenir; Perşembe ve Cuma kendi içlerinde değerlendirilir. Bu değer hafta sonu bileşenini ağırlıklandırır.'
+        'Gündüz mesaisi ile hafta içi, Perşembe, Cuma ve hafta sonu nöbetleri her biri kendi içinde, kişiler arasında olabildiğince eşit dağıtılır (izinli olanın payı izin süresine göre düşer). Bu değer hafta sonu dengesine ek öncelik verir.'
       )}
       {kaydirici(
         'hoursFairnessWeight',
         'Toplam saat ağırlığı',
-        'Ay sonunda kişilerin toplam çalışma saatini birbirine yaklaştırır'
+        'Kategoriler eşitlendikten sonra, eşit seçenekler arasında toplam çalışma saati birbirine yakın olanı tercih eder. Kategori eşitliğini bozmaz.'
       )}
       {sayi('minWeeklyHours', 'Haftalık alt sınır (saat)', 'Gündüz + nöbet toplamı bu değerin altına düşmemeye çalışılır. Ayın kesildiği yarım haftalar ve kişinin izinli olduğu haftalar hesaba katılmaz; kadro yetmezse kalan açık uyarı olarak listelenir.', { min: 0 })}
 

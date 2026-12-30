@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import Sidebar from '../components/Sidebar.jsx';
 import TarihGirdisi from '../components/TarihGirdisi.jsx';
@@ -29,6 +29,8 @@ const izinGunSayisi = (l) => {
   return Math.round((bit - bas) / 86400000) + 1;
 };
 
+const BOS_IZIN = { employee: '', startDate: '', endDate: '', type: 'yillik' };
+
 const donusGunu = (bitis) => {
   const d = new Date(`${isoDay(bitis)}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + 1);
@@ -45,7 +47,10 @@ export default function CalisanYonetimi() {
   const [yukleniyor, setYukleniyor] = useState(true);
   const [ekleniyor, setEkleniyor] = useState('');
   const [yeniCalisan, setYeniCalisan] = useState({ name: '', title: '', staffType: 'standart', canTakeDuty: true });
-  const [yeniIzin, setYeniIzin] = useState({ employee: '', startDate: '', endDate: '', type: 'yillik' });
+  const [yeniIzin, setYeniIzin] = useState(BOS_IZIN);
+  // Düzenlenen iznin kimliği; boşsa form yeni izin ekler.
+  const [duzenlenen, setDuzenlenen] = useState(null);
+  const izinFormu = useRef(null);
 
   const yukle = useCallback(async () => {
     try {
@@ -118,13 +123,32 @@ export default function CalisanYonetimi() {
 
   const durumDegistir = (c) => calisanGuncelle(c._id, { active: !c.active });
 
-  const izinEkle = async (e) => {
+  /** Formu bir iznin bilgileriyle doldurur; kaydetmek o izni günceller. */
+  const izinDuzenle = (l) => {
+    setHata('');
+    setDuzenlenen(l._id);
+    setYeniIzin({
+      employee: l.employee?._id ?? l.employee ?? '',
+      startDate: isoDay(l.startDate),
+      endDate: isoDay(l.endDate),
+      type: l.type ?? 'yillik',
+    });
+    izinFormu.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
+  const duzenlemeyiBirak = () => {
+    setDuzenlenen(null);
+    setYeniIzin(BOS_IZIN);
+  };
+
+  const izinKaydet = async (e) => {
     e.preventDefault();
     setHata('');
     setEkleniyor('izin');
     try {
-      await api.createLeave(yeniIzin);
-      setYeniIzin({ employee: '', startDate: '', endDate: '', type: 'yillik' });
+      if (duzenlenen) await api.updateLeave(duzenlenen, yeniIzin);
+      else await api.createLeave(yeniIzin);
+      duzenlemeyiBirak();
       await yukle();
     } catch (err) {
       setHata(err.message);
@@ -137,6 +161,7 @@ export default function CalisanYonetimi() {
     setHata('');
     try {
       await api.deleteLeave(id);
+      if (duzenlenen === id) duzenlemeyiBirak();
       await yukle();
     } catch (err) {
       setHata(err.message);
@@ -307,7 +332,12 @@ export default function CalisanYonetimi() {
 
             {/* Form tablonun ÜSTÜNDE: sayfanın en altındayken tarih alanlarının
                 açılır takvimi ekranın dışında kalıp görünmüyordu. */}
-            <form className="card-pad izin-form" onSubmit={izinEkle}>
+            <form ref={izinFormu} className="card-pad izin-form" onSubmit={izinKaydet}>
+              {duzenlenen && (
+                <div className="alert alert-ok izin-form-bilgi">
+                  Bir izni düzenliyorsunuz. Değişiklikleri kaydedin ya da vazgeçin.
+                </div>
+              )}
               <div className="field">
                 <label htmlFor="izin-calisan">Çalışan</label>
                 <select id="izin-calisan" className="select" value={yeniIzin.employee} required
@@ -340,8 +370,17 @@ export default function CalisanYonetimi() {
               <div className="field izin-form-eylem">
                 <button type="submit" className="btn btn-primary" disabled={ekleniyor === 'izin'}>
                   {ekleniyor === 'izin' && <DugmeDonen />}
-                  {ekleniyor === 'izin' ? 'Ekleniyor…' : '+ İzin Ekle'}
+                  {ekleniyor === 'izin'
+                    ? 'Kaydediliyor…'
+                    : duzenlenen
+                      ? 'İzni Güncelle'
+                      : '+ İzin Ekle'}
                 </button>
+                {duzenlenen && (
+                  <button type="button" className="btn btn-ghost" onClick={duzenlemeyiBirak}>
+                    Vazgeç
+                  </button>
+                )}
               </div>
             </form>
 
@@ -370,7 +409,7 @@ export default function CalisanYonetimi() {
                     {kayitlar.map((l) => {
                       const aktif = isoDay(l.startDate) <= bugun && isoDay(l.endDate) >= bugun;
                       return (
-                        <tr key={l._id}>
+                        <tr key={l._id} className={duzenlenen === l._id ? 'satir-secili' : undefined}>
                           <td style={{ fontWeight: 500 }}>
                             {l.employee?.name ?? '—'}{' '}
                             {aktif && <span className="badge badge-warn">Şu an izinli</span>}
@@ -380,7 +419,8 @@ export default function CalisanYonetimi() {
                           <td>{tarihUzun(l.endDate)}</td>
                           <td className="dim">{tarihUzun(donusGunu(l.endDate))}</td>
                           <td className="say mono">{izinGunSayisi(l)}</td>
-                          <td style={{ textAlign: 'right' }}>
+                          <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                            <button type="button" className="btn btn-sm" onClick={() => izinDuzenle(l)}>Düzenle</button>{' '}
                             <button type="button" className="btn btn-sm btn-danger" onClick={() => izinSil(l._id)}>Sil</button>
                           </td>
                         </tr>

@@ -97,6 +97,7 @@ export const api = {
 
   listLeaves: (unitId) => request(`/api/admin/leaves?unit=${unitId}`),
   createLeave: (body) => request('/api/admin/leaves', { method: 'POST', body }),
+  updateLeave: (id, body) => request(`/api/admin/leaves/${id}`, { method: 'PUT', body }),
   deleteLeave: (id) => request(`/api/admin/leaves/${id}`, { method: 'DELETE' }),
 
   getRule: (unitId) => request(`/api/admin/rules/${unitId}`),
