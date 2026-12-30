@@ -20,7 +20,7 @@ export default function PuantajCizelgesi({
   employees,
   assignments,
   leaves = [],
-  // Kişiye özel gün kısıtları; 'tum-gun' olanlar kâğıttaki gibi "X" gösterilir.
+  // Kişiye özel gün kısıtları: 'tum-gun' kâğıttaki gibi "X", 'nobet' ise "N".
   dutyBlocks = [],
   holidays = [],
   rule = {},
@@ -56,21 +56,37 @@ export default function PuantajCizelgesi({
     );
   };
 
+  /** Kişinin o gündeki gün kısıtı: 'tum-gun' | 'nobet' | null. */
+  const blokBul = (employeeId, gun) => {
+    const b = dutyBlocks.find(
+      (x) => String(x.employee) === String(employeeId) && isoDay(x.date) === iso(gun)
+    );
+    return b ? (b.kind ?? 'nobet') : null;
+  };
+
+  const BLOK_ADI = { 'tum-gun': 'Hiç çalışmaz (X)', nobet: 'Nöbet yazılamaz (N)' };
+
+  /**
+   * Çalışmayacak ve nöbet yazılamaz günler izin değildir: saatten düşülmez,
+   * yalnızca işaretlenir. İşaret, o gün bir vardiya verilmiş olsa bile kalır —
+   * çizelgeye bakan kişi listeyi bütün olarak görmek istiyor, kısıtın nereye
+   * konduğu vardiya yazıldı diye kaybolmamalı.
+   */
   const hucre = (employeeId, gun) => {
+    const blok = blokBul(employeeId, gun);
     const izin = izinBul(employeeId, gun);
-    if (izin) return { tip: izin.type === 'rapor' ? 'rapor' : 'izin', metin: izin.type === 'rapor' ? 'R' : 'İ' };
+    if (izin) {
+      const rapor = izin.type === 'rapor';
+      return { tip: rapor ? 'rapor' : 'izin', metin: rapor ? 'R' : 'İ', blok };
+    }
 
     const a = atamalar.get(`${iso(gun)}|${employeeId}`);
     if (!a) {
-      // Çalışmayacak gün izin değildir: saatten düşülmez, yalnızca işaretlenir.
-      const x = dutyBlocks.some(
-        (b) => b.kind === 'tum-gun' && String(b.employee) === String(employeeId) && isoDay(b.date) === iso(gun)
-      );
-      return x ? { tip: 'x', metin: 'X' } : null;
+      return blok ? { tip: 'x', metin: blok === 'tum-gun' ? 'X' : 'N', blok } : null;
     }
     return a.shiftType === 'nobet-24'
-      ? { tip: 'nobet', metin: String(nobetSaat) }
-      : { tip: 'mesai', metin: String(gunduzSaat) };
+      ? { tip: 'nobet', metin: String(nobetSaat), blok }
+      : { tip: 'mesai', metin: String(gunduzSaat), blok };
   };
 
   // Aydaki mesai günü sayısı (tatil ve hafta sonu hariç) — çalışılacak saatin temeli.
@@ -120,7 +136,8 @@ export default function PuantajCizelgesi({
       <div className="card-head">
         <h2>Puantaj çizelgesi</h2>
         <span className="muted">
-          Gündüz {gunduzSaat} saat · Nöbet {nobetSaat} saat · İ izin, R rapor, X çalışmayacak gün
+          Gündüz {gunduzSaat} saat · Nöbet {nobetSaat} saat · İ izin, R rapor,
+          {' '}X hiç çalışmaz, N nöbet yazılamaz
         </span>
         <span className="muted mono" style={{ marginLeft: 'auto' }}>{unitName}</span>
       </div>
@@ -164,11 +181,21 @@ export default function PuantajCizelgesi({
                 {r.hucreler.map((h, i) => (
                   <td
                     key={gunler[i]}
-                    className={[h ? `h-${h.tip}` : '', harf(gunler[i]) === 'T' ? 'tatil' : '']
+                    className={[
+                      h ? `h-${h.tip}` : '',
+                      h?.blok ? `blok-${h.blok}` : '',
+                      harf(gunler[i]) === 'T' ? 'tatil' : '',
+                    ]
                       .filter(Boolean)
                       .join(' ')}
+                    title={h?.blok ? BLOK_ADI[h.blok] : undefined}
                   >
                     {h?.metin ?? ''}
+                    {/* Vardiya ya da izin yazılı bir güne kısıt da konmuşsa
+                        işaret üst simge olarak yanında kalır. */}
+                    {h?.blok && h.tip !== 'x' && (
+                      <sup className="blok-isaret">{h.blok === 'tum-gun' ? 'X' : 'N'}</sup>
+                    )}
                   </td>
                 ))}
                 <td className="ozet mono">{r.calisilacak}</td>

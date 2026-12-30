@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import Sidebar from '../components/Sidebar.jsx';
 import StatusBadge from '../components/StatusBadge.jsx';
 import CalendarGrid from '../components/CalendarGrid.jsx';
@@ -22,6 +22,33 @@ import {
 
 const simdi = new Date();
 
+const gecerliDonem = (yil, ay) =>
+  Number.isInteger(yil) && yil >= 2000 && yil <= 2100 && Number.isInteger(ay) && ay >= 1 && ay <= 12;
+
+/**
+ * Son bakılan dönem, birim bazında hatırlanır. Yalnızca adreste dönem yokken
+ * kullanılır: panelden gelindiğinde de kişi bıraktığı aydan devam etsin.
+ * Tarayıcı deposu gizli pencerede ya da site verisi kapalıyken erişilemez
+ * olabilir; okuma ve yazma bu yüzden sessizce başarısız olur.
+ */
+const SON_DONEM = 'nobet-son-donem';
+const sonDonemOku = (unitId) => {
+  try {
+    const t = JSON.parse(localStorage.getItem(SON_DONEM) ?? '{}')[unitId];
+    return t && gecerliDonem(t.yil, t.ay) ? t : null;
+  } catch {
+    return null;
+  }
+};
+const sonDonemYaz = (unitId, yil, ay) => {
+  try {
+    const t = JSON.parse(localStorage.getItem(SON_DONEM) ?? '{}');
+    localStorage.setItem(SON_DONEM, JSON.stringify({ ...t, [unitId]: { yil, ay } }));
+  } catch {
+    /* depo yoksa hatırlamadan devam */
+  }
+};
+
 /** Her uyarı için "ne yapmalı" satırı; kod adı tek başına bir şey anlatmıyor. */
 const UYARI_NE_YAPMALI = {
   doldurulamadi: 'Kurallara uyan aday kalmamış. Gün üzerine tıklayıp elle atayabilir ya da kadro/kural sınırlarını gevşetebilirsiniz.',
@@ -41,8 +68,29 @@ export default function NobetListesi() {
   const navigate = useNavigate();
 
   const [birimler, setBirimler] = useState([]);
-  const [yil, setYil] = useState(simdi.getFullYear());
-  const [ay, setAy] = useState(simdi.getMonth() + 1);
+
+  /**
+   * Dönem adreste durur (?yil=&ay=). Önceden bileşen durumundaydı ve sayfa her
+   * yenilendiğinde içinde bulunulan aya dönüyordu — yıl sonunda gelecek ayın
+   * listesi hazırlanırken her yenileme kullanıcıyı geçen aya atıyordu. Adreste
+   * olması yenilemeyi, geri/ileri tuşlarını ve linki paylaşmayı birlikte çözer.
+   */
+  const [arama, setArama] = useSearchParams();
+  const adresDonemi = { yil: Number(arama.get('yil')), ay: Number(arama.get('ay')) };
+  const hatirlanan = sonDonemOku(unitId);
+  const donem = gecerliDonem(adresDonemi.yil, adresDonemi.ay)
+    ? adresDonemi
+    : (hatirlanan ?? { yil: simdi.getFullYear(), ay: simdi.getMonth() + 1 });
+  const { yil, ay } = donem;
+
+  const donemeGit = useCallback(
+    (y, a) => {
+      sonDonemYaz(unitId, y, a);
+      // replace: ay ay gezerken geri tuşu onlarca adım biriktirmesin.
+      setArama({ yil: String(y), ay: String(a) }, { replace: true });
+    },
+    [unitId, setArama]
+  );
   const [veri, setVeri] = useState(null);
   const [yukleniyor, setYukleniyor] = useState(true);
   const [mesgul, setMesgul] = useState('');
@@ -75,8 +123,7 @@ export default function NobetListesi() {
 
   const ayDegistir = (delta) => {
     const d = new Date(Date.UTC(yil, ay - 1 + delta, 1));
-    setYil(d.getUTCFullYear());
-    setAy(d.getUTCMonth() + 1);
+    donemeGit(d.getUTCFullYear(), d.getUTCMonth() + 1);
   };
 
   /**

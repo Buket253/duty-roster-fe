@@ -443,6 +443,15 @@ textarea.input{ height:auto; padding:9px 11px; }
 .cizelge .h-mesai{ color:var(--ink); }
 .cizelge .h-izin{ background:var(--warn-soft); color:var(--warn); font-weight:600; }
 .cizelge .h-x{ background:var(--surface-2); color:var(--danger); font-weight:700; }
+/* Gün kısıtı, o güne vardiya ya da izin yazılmış olsa da görünür kalır:
+   hücrenin köşesinde küçük bir işaret ve ince bir çerçeve. */
+.cizelge td.blok-tum-gun{ box-shadow:inset 0 0 0 2px var(--danger); }
+.cizelge td.blok-nobet{ box-shadow:inset 0 0 0 2px var(--warn); }
+.cizelge .blok-isaret{
+  margin-left:2px; font-size:9px; font-weight:700; vertical-align:super; line-height:0;
+}
+.cizelge td.blok-tum-gun .blok-isaret{ color:var(--danger); }
+.cizelge td.blok-nobet .blok-isaret{ color:var(--warn); }
 .cizelge .h-rapor{ background:var(--danger-soft); color:var(--danger); font-weight:600; }
 .cizelge tfoot td, .cizelge tfoot th{ background:var(--surface-2); font-weight:600; }
 
@@ -502,6 +511,10 @@ textarea.input{ height:auto; padding:9px 11px; }
 .engel-gun:disabled{ cursor:default; }
 .engel-gun.secili{ background:var(--warn); border-color:var(--warn); color:#fff; font-weight:600; }
 .engel-gun.secili.tur-tum-gun{ background:var(--danger); border-color:var(--danger); }
+/* Takvimde günün yanındaki tür işareti (N / X): renk tek başına ayırt ettirmiyor. */
+.engel-isaret{
+  font-size:10px; font-weight:800; opacity:.95; padding-left:1px; letter-spacing:.02em;
+}
 .engel-tur{ display:flex; flex-direction:column; gap:6px; }
 .engel-tur-secenek{
   display:flex; gap:8px; align-items:flex-start; padding:8px 10px; cursor:pointer;
