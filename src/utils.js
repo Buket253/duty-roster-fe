@@ -60,6 +60,7 @@ export const FLAG_METIN = {
   'limit-asildi': 'Aylık limit aşıldı',
   'nobete-giremez': 'Nöbete giremez',
   'nobet-engeli': 'Nöbet yazılamaz gün',
+  'calismayacak-gun': 'Çalışmayacak gün (X)',
   'sorumlu-yedek': 'Sorumlu hemşire yedek olarak yazıldı',
   pasif: 'Pasif personel',
 };

@@ -32,6 +32,7 @@ const UYARI_NE_YAPMALI = {
   'limit-asildi': 'Aylık nöbet limiti aşılmış.',
   'nobete-giremez': 'Nöbete giremeyen personel nöbete yazılmış.',
   'nobet-engeli': 'Kişi o gün için “nöbet yazılamaz” olarak işaretli (ör. eşi nöbette). Atamayı değiştirin ya da işareti kaldırın.',
+  'calismayacak-gun': 'Kişi o gün için “hiç çalışmaz (X)” olarak işaretli. Atamayı değiştirin ya da işareti kaldırın.',
   'sorumlu-yedek': 'Başka aday kalmadığı için sorumlu hemşire nöbete girmiş. İhlal değil, bilgi.',
 };
 
@@ -495,6 +496,7 @@ export default function NobetListesi() {
               employees={veri.employees}
               assignments={veri.assignments}
               leaves={veri.leaves}
+              dutyBlocks={veri.dutyBlocks ?? []}
               holidays={veri.holidays ?? []}
               rule={rule}
               unitName={veri.unit?.name}

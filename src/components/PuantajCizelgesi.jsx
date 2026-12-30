@@ -20,6 +20,8 @@ export default function PuantajCizelgesi({
   employees,
   assignments,
   leaves = [],
+  // Kişiye özel gün kısıtları; 'tum-gun' olanlar kâğıttaki gibi "X" gösterilir.
+  dutyBlocks = [],
   holidays = [],
   rule = {},
   unitName,
@@ -59,7 +61,13 @@ export default function PuantajCizelgesi({
     if (izin) return { tip: izin.type === 'rapor' ? 'rapor' : 'izin', metin: izin.type === 'rapor' ? 'R' : 'İ' };
 
     const a = atamalar.get(`${iso(gun)}|${employeeId}`);
-    if (!a) return null;
+    if (!a) {
+      // Çalışmayacak gün izin değildir: saatten düşülmez, yalnızca işaretlenir.
+      const x = dutyBlocks.some(
+        (b) => b.kind === 'tum-gun' && String(b.employee) === String(employeeId) && isoDay(b.date) === iso(gun)
+      );
+      return x ? { tip: 'x', metin: 'X' } : null;
+    }
     return a.shiftType === 'nobet-24'
       ? { tip: 'nobet', metin: String(nobetSaat) }
       : { tip: 'mesai', metin: String(gunduzSaat) };
@@ -112,7 +120,7 @@ export default function PuantajCizelgesi({
       <div className="card-head">
         <h2>Puantaj çizelgesi</h2>
         <span className="muted">
-          Gündüz {gunduzSaat} saat · Nöbet {nobetSaat} saat · İ izin, R rapor
+          Gündüz {gunduzSaat} saat · Nöbet {nobetSaat} saat · İ izin, R rapor, X çalışmayacak gün
         </span>
         <span className="muted mono" style={{ marginLeft: 'auto' }}>{unitName}</span>
       </div>

@@ -2,26 +2,35 @@ import { useState } from 'react';
 import api from '../api/client.js';
 import { GUNLER, ayGunSayisi, donemBaslik, gunNo, haftaninGunu, haftaSonuMu } from '../utils.js';
 
+/** Gün kısıtı türleri: ekrandaki adı ve kısa açıklaması. */
+const TURLER = {
+  nobet: { ad: 'Nöbet yazılamaz', aciklama: 'Gündüze yazılabilir, nöbete yazılmaz (ör. eşi nöbette)', varsayilanNot: 'Eşi nöbette' },
+  'tum-gun': { ad: 'Hiç çalışmaz (X)', aciklama: 'O gün ne nöbet ne gündüz; izin sayılmaz', varsayilanNot: '' },
+};
+
 /**
- * Kişinin nöbete yazılamayacağı günler. İzin değildir: kişi o gün gündüz
- * mesaisine yazılabilir, yalnızca nöbet alamaz. Tipik sebep eşinin de nöbet
- * tutması — ikisi aynı gün nöbette olmamalı.
+ * Kişiye özel gün kısıtları. İzin değildir, puantajda izin günü sayılmaz:
+ *  - Nöbet yazılamaz : kişi o gün gündüze gelebilir, nöbet alamaz (ör. eşi nöbette).
+ *  - Hiç çalışmaz (X): o gün ne nöbet ne gündüz alır (kâğıt listedeki "X").
  *
- * Kişi seçilir, ay takviminde günlere tıklanır; her tıklama anında kaydedilir.
+ * Tür ve kişi seçilir, ay takviminde günlere tıklanır; her tıklama anında
+ * kaydedilir. Aynı türle işaretli güne tıklamak işareti kaldırır, öteki türle
+ * işaretli güne tıklamak türünü değiştirir.
  * Liste varsa sunucu kural kontrolünü yeniden çalıştırır, o gün zaten nöbete
  * yazılmış kişinin ataması uyarıyla işaretlenir.
  */
 export default function NobetEngelleri({ veri, unitId, onGuncellendi }) {
   const { year, month } = veri;
   const engeller = veri.dutyBlocks ?? [];
-  // Nöbete hiç girmeyen personel için engel anlamsız; listede yalnızca nöbet
-  // alabilenler var.
+  // "Nöbet yazılamaz" yalnızca nöbet alabilenler için anlamlı; "hiç çalışmaz"
+  // herkese uygulanabilir.
   const kisiler = (veri.employees ?? []).filter(
-    (e) => e.canTakeDuty !== false && e.staffType !== 'sadece-gunduz'
+    (e) => tur === 'tum-gun' || (e.canTakeDuty !== false && e.staffType !== 'sadece-gunduz')
   );
 
   const [kisi, setKisi] = useState('');
-  const [not, setNot] = useState('Eşi nöbette');
+  const [tur, setTur] = useState('nobet');
+  const [not, setNot] = useState(TURLER.nobet.varsayilanNot);
   const [mesgul, setMesgul] = useState('');
   const [hata, setHata] = useState('');
 
@@ -40,12 +49,13 @@ export default function NobetEngelleri({ veri, unitId, onGuncellendi }) {
     try {
       const mevcut = kisininEngeli(gun);
       onGuncellendi(
-        mevcut
+        mevcut && (mevcut.kind ?? 'nobet') === tur
           ? await api.removeDutyBlock(mevcut._id)
           : await api.addDutyBlocks(unitId, year, month, {
               employee: kisi,
               dates: [gunIso(gun)],
               note: not,
+              kind: tur,
             })
       );
     } catch (e) {
@@ -78,15 +88,37 @@ export default function NobetEngelleri({ veri, unitId, onGuncellendi }) {
   return (
     <section className="card" style={{ marginTop: 16 }}>
       <div className="card-head">
-        <h2>Nöbet yazılamaz günler</h2>
+        <h2>Nöbet yazılamaz ve çalışmayacak günler</h2>
         <span className="muted">
-          İzin değildir: kişi o gün gündüz mesaisine yazılabilir, nöbete yazılmaz
-          (ör. eşi aynı gün nöbette). Otomatik taslak bu günlere uyar.
+          İzin sayılmaz. Otomatik taslak bu günlere uyar.
         </span>
       </div>
 
       <div className="card-pad engel-duzen">
         <div className="engel-form">
+          <div className="field">
+            <span className="field-etiket">Tür</span>
+            <div className="engel-tur" role="radiogroup" aria-label="Kısıt türü">
+              {Object.entries(TURLER).map(([k, t]) => (
+                <label key={k} className={`engel-tur-secenek${tur === k ? ' secili' : ''}`}>
+                  <input
+                    type="radio"
+                    name="engel-tur"
+                    value={k}
+                    checked={tur === k}
+                    onChange={() => {
+                      setTur(k);
+                      setNot(t.varsayilanNot);
+                    }}
+                  />
+                  <span>
+                    <strong>{t.ad}</strong>
+                    <span className="muted">{t.aciklama}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
           <div className="field">
             <label htmlFor="engel-kisi">Personel</label>
             <select
@@ -111,7 +143,7 @@ export default function NobetEngelleri({ veri, unitId, onGuncellendi }) {
               className="input"
               value={not}
               onChange={(e) => setNot(e.target.value)}
-              placeholder="Eşi nöbette"
+              placeholder={tur === 'nobet' ? 'Eşi nöbette' : 'ör. kişisel'}
             />
           </div>
           <p className="muted" style={{ margin: 0 }}>
@@ -128,18 +160,31 @@ export default function NobetEngelleri({ veri, unitId, onGuncellendi }) {
           {Array.from({ length: bosluk }, (_, i) => <div key={`bos-${i}`} />)}
           {Array.from({ length: gunSayisi }, (_, i) => {
             const gun = i + 1;
-            const secili = Boolean(kisi && kisininEngeli(gun));
+            const engel = kisi ? kisininEngeli(gun) : null;
+            const engelTuru = engel ? engel.kind ?? 'nobet' : null;
             return (
               <button
                 key={gun}
                 type="button"
-                className={`engel-gun${secili ? ' secili' : ''}${haftaSonuMu(year, month, gun) ? ' hafta-sonu' : ''}`}
+                className={`engel-gun${engel ? ` secili tur-${engelTuru}` : ''}${haftaSonuMu(year, month, gun) ? ' hafta-sonu' : ''}`}
                 disabled={!kisi || mesgul !== ''}
-                aria-pressed={secili}
-                title={secili ? 'Nöbet yazılamaz — kaldırmak için tıklayın' : 'Nöbet yazılamaz olarak işaretle'}
+                aria-pressed={Boolean(engel)}
+                title={
+                  engel
+                    ? engelTuru === tur
+                      ? `${TURLER[engelTuru].ad} — kaldırmak için tıklayın`
+                      : `${TURLER[engelTuru].ad} — “${TURLER[tur].ad}” yapmak için tıklayın`
+                    : `${TURLER[tur].ad} olarak işaretle`
+                }
                 onClick={() => degistir(gun)}
               >
-                {mesgul === String(gun) ? <span className="donen" aria-label="Kaydediliyor" /> : gun}
+                {mesgul === String(gun) ? (
+                  <span className="donen" aria-label="Kaydediliyor" />
+                ) : engelTuru === 'tum-gun' ? (
+                  `${gun} X`
+                ) : (
+                  gun
+                )}
               </button>
             );
           })}
@@ -169,8 +214,12 @@ export default function NobetEngelleri({ veri, unitId, onGuncellendi }) {
                 <td>
                   <div className="engel-rozetler">
                     {liste.map((b) => (
-                      <span key={b._id} className="badge badge-warn tatil-rozet" title={b.note || undefined}>
-                        <span className="mono">{gunNo(b.date)}</span>
+                      <span
+                        key={b._id}
+                        className={`badge tatil-rozet ${(b.kind ?? 'nobet') === 'tum-gun' ? 'badge-danger' : 'badge-warn'}`}
+                        title={`${TURLER[b.kind ?? 'nobet'].ad}${b.note ? ` · ${b.note}` : ''}`}
+                      >
+                        <span className="mono">{gunNo(b.date)}{(b.kind ?? 'nobet') === 'tum-gun' ? ' X' : ''}</span>
                         {b.note && <span>· {b.note}</span>}
                         <button
                           type="button"

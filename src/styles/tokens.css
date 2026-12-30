@@ -442,6 +442,7 @@ textarea.input{ height:auto; padding:9px 11px; }
 .cizelge .h-nobet{ background:var(--accent-soft); color:var(--accent); font-weight:700; }
 .cizelge .h-mesai{ color:var(--ink); }
 .cizelge .h-izin{ background:var(--warn-soft); color:var(--warn); font-weight:600; }
+.cizelge .h-x{ background:var(--surface-2); color:var(--danger); font-weight:700; }
 .cizelge .h-rapor{ background:var(--danger-soft); color:var(--danger); font-weight:600; }
 .cizelge tfoot td, .cizelge tfoot th{ background:var(--surface-2); font-weight:600; }
 
@@ -500,6 +501,15 @@ textarea.input{ height:auto; padding:9px 11px; }
 .engel-gun:hover:not(:disabled){ background:var(--surface-2); }
 .engel-gun:disabled{ cursor:default; }
 .engel-gun.secili{ background:var(--warn); border-color:var(--warn); color:#fff; font-weight:600; }
+.engel-gun.secili.tur-tum-gun{ background:var(--danger); border-color:var(--danger); }
+.engel-tur{ display:flex; flex-direction:column; gap:6px; }
+.engel-tur-secenek{
+  display:flex; gap:8px; align-items:flex-start; padding:8px 10px; cursor:pointer;
+  border:1px solid var(--line); border-radius:var(--radius-sm);
+}
+.engel-tur-secenek.secili{ border-color:var(--accent); background:var(--accent-soft); }
+.engel-tur-secenek > span{ display:flex; flex-direction:column; }
+.engel-tur-secenek input{ margin-top:3px; }
 .engel-rozetler{ display:flex; flex-wrap:wrap; gap:6px; }
 
 @media (max-width:720px){
