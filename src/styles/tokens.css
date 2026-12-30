@@ -444,12 +444,12 @@ textarea.input{ height:auto; padding:9px 11px; }
 .cizelge .h-izin{ background:var(--warn-soft); color:var(--warn); font-weight:600; }
 .cizelge .h-x{ background:var(--surface-2); color:var(--danger); font-weight:700; }
 /* Gün kısıtı, o güne vardiya ya da izin yazılmış olsa da görünür kalır:
-   hücrenin köşesinde küçük bir işaret ve ince bir çerçeve. */
-.cizelge td.blok-tum-gun{ box-shadow:inset 0 0 0 2px var(--danger); }
-.cizelge td.blok-nobet{ box-shadow:inset 0 0 0 2px var(--warn); }
-.cizelge .blok-isaret{
-  margin-left:2px; font-size:9px; font-weight:700; vertical-align:super; line-height:0;
-}
+   saatin yanına düz bir harf olarak yazılır. Çerçeve ve üst simge denendi,
+   31 sütunluk çizelgede gürültü yapıyordu. */
+.cizelge .blok-isaret{ margin-left:3px; font-weight:600; }
+/* Tek başına duran işaret hücresi türünün rengini alır: kırmızı "hiç çalışmaz",
+   turuncu "nöbet yazılamaz". İkisi de kırmızı olunca N olduğundan ağır duruyordu. */
+.cizelge td.h-x.blok-nobet{ color:var(--warn); font-weight:600; }
 .cizelge td.blok-tum-gun .blok-isaret{ color:var(--danger); }
 .cizelge td.blok-nobet .blok-isaret{ color:var(--warn); }
 .cizelge .h-rapor{ background:var(--danger-soft); color:var(--danger); font-weight:600; }

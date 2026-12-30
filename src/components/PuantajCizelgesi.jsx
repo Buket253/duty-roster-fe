@@ -192,9 +192,9 @@ export default function PuantajCizelgesi({
                   >
                     {h?.metin ?? ''}
                     {/* Vardiya ya da izin yazılı bir güne kısıt da konmuşsa
-                        işaret üst simge olarak yanında kalır. */}
+                        işaret saatin yanında düz harf olarak kalır. */}
                     {h?.blok && h.tip !== 'x' && (
-                      <sup className="blok-isaret">{h.blok === 'tum-gun' ? 'X' : 'N'}</sup>
+                      <span className="blok-isaret">{h.blok === 'tum-gun' ? 'X' : 'N'}</span>
                     )}
                   </td>
                 ))}
